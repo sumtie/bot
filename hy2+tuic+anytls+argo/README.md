@@ -2,7 +2,7 @@
 ```
 编写nodejs代码index.js、package.json
 
-fetch 流式下载，防止OOM https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-linux-amd64-musl.tar.gz
+fetch 流式下载，防止OOM https://github.com/SagerNet/sing-box/releases/download/v1.14.7/sing-box-1.14.7-linux-amd64-musl.tar.gz
 
 tar解压 部署在nodejs主机上，只考虑linux系统amd64和arm64。
 
