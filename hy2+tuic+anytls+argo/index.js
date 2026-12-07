@@ -10,7 +10,7 @@ const { execFileSync, spawn } = require('child_process');
 const selfsigned = require('selfsigned');
 
 /* ---------------- 常量 ---------------- */
-const VERSION = '1.14.4';
+const VERSION = '1.14.7';
 const DIR = path.join(__dirname, '.npm');
 const BIN = path.join(DIR, 'sing-box');
 const STATE = path.join(DIR, 'state.json');
