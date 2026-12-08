@@ -1,0 +1,118 @@
+const fs = require('fs');
+const path = require('path');
+const { execSync, spawn } = require('child_process');
+const crypto = require('crypto');
+const os = require('os');
+
+const hy2Port = process.env.HY2_PORT || 8443;
+const enableLog = process.env.ENABLE_LOG === 'true'; // true | false
+
+if (process.platform !== 'linux') {
+  console.error('错误: 本脚本仅支持 Linux 系统。');
+  process.exit(1);
+}
+const arch = os.arch();
+if (arch !== 'x64' && arch !== 'arm64') {
+  console.error(`错误: 不支持的架构 ${arch}，仅支持 amd64 (x64) 和 arm64。`);
+  process.exit(1);
+}
+
+const npmDir = path.join(__dirname, '.npm');
+fs.mkdirSync(npmDir, { recursive: true });
+
+const downloadBin = (url, dest, label) => {
+  if (fs.existsSync(dest)) return;
+  if (label) console.log(label);
+  execSync(`curl -L "${url}" -o "${dest}"`, { stdio: 'inherit' });
+  execSync(`chmod +x "${dest}"`);
+};
+
+// 持久化状态
+const stateFile = path.join(npmDir, 'state.json');
+let saved = {};
+if (fs.existsSync(stateFile)) {
+  try { saved = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
+}
+const state = {
+  password: saved.password || crypto.randomBytes(16).toString('hex'),
+};
+fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+const { password } = state;
+
+// 内核与证书
+const mybotBin = path.join(npmDir, 'mybot');
+const binName = arch === 'x64' ? 'mybot-linux-amd64' : 'mybot-linux-arm64';
+downloadBin(
+  `https://github.com/sumtie/files/releases/download/261109/${binName}`,
+  mybotBin,
+  '正在下载内核...'
+);
+
+const fullchainPath = path.join(npmDir, 'fullchain.pem');
+const privkeyPath = path.join(npmDir, 'privkey.pem');
+if (!fs.existsSync(fullchainPath) || !fs.existsSync(privkeyPath)) {
+  console.log('正在生成 OpenSSL 自签证书...');
+  execSync(
+    `openssl req -x509 -newkey rsa:2048 -keyout "${privkeyPath}" -out "${fullchainPath}" -days 365 -nodes -subj "/CN=bing.com"`,
+    { stdio: 'ignore' }
+  );
+}
+const sha256Pin = execSync(`openssl x509 -noout -fingerprint -sha256 -in "${fullchainPath}"`)
+  .toString()
+  .trim()
+  .split('=')[1];
+
+// 配置文件
+const configFile = path.join(npmDir, 'config.json');
+fs.writeFileSync(
+  configFile,
+  JSON.stringify(
+    {
+      log: { loglevel: enableLog ? 'warning' : 'none' },
+      inbounds: [
+        {
+          listen: '0.0.0.0',
+          port: hy2Port,
+          protocol: 'hysteria',
+          settings: { version: 2, clients: [{ auth: password }] },
+          streamSettings: {
+            network: 'hysteria',
+            security: 'tls',
+            hysteriaSettings: { version: 2 },
+            tlsSettings: { certificates: [{ certificateFile: fullchainPath, keyFile: privkeyPath }] },
+            finalmask: {
+              quicParams: { congestion: 'brutal', brutalUp: '160 Mbps', brutalDown: '150 Mbps' },
+            },
+          },
+        },
+      ],
+      outbounds: [{ protocol: 'freedom' }],
+    },
+    null,
+    2
+  )
+);
+
+// 节点生成与输出
+let serverIp = '127.0.0.1';
+try {
+  serverIp = execSync('curl -s https://api.ipify.org').toString().trim() || '127.0.0.1';
+} catch {}
+
+const buildHy2Link = () =>
+  `hysteria2://${password}@${serverIp}:${hy2Port}?sni=bing.com&insecure=1&pinSHA256=${sha256Pin}&congestion=brutal&up=100Mbps&down=100Mbps#Hysteria2-Brutal`;
+
+const linksFile = path.join(npmDir, 'links.txt');
+fs.writeFileSync(linksFile, buildHy2Link() + '\n');
+console.log('\n=== 部署完成 ===');
+console.log(buildHy2Link());
+console.log(`节点链接已写入: ${linksFile}\n`);
+
+// 启动进程
+const stdioMode = enableLog ? 'inherit' : 'ignore';
+const mybotProcess = spawn(mybotBin, ['run', '-c', configFile], { stdio: stdioMode });
+
+process.on('SIGINT', () => {
+  mybotProcess.kill();
+  process.exit();
+});
