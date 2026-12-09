@@ -10,6 +10,16 @@ const argoToken = process.env.ARGO_TOKEN || '';
 const isFixedArgo = Boolean(argoToken);
 const enableLog = process.env.ENABLE_LOG === 'true'; // true | false
 
+// Argo 传输协议，默认 http2
+const ALLOWED_ARGO_PROTOCOLS = ['http2', 'quic', 'auto'];
+const argoProtocol = (process.env.ARGO_PROTOCOL || 'http2').trim().toLowerCase();
+if (!ALLOWED_ARGO_PROTOCOLS.includes(argoProtocol)) {
+  console.error(
+    `错误: 不支持的 ARGO_PROTOCOL "${argoProtocol}"，可选值: ${ALLOWED_ARGO_PROTOCOLS.join(' | ')}`
+  );
+  process.exit(1);
+}
+
 if (process.platform !== 'linux') {
   console.error('错误: 本脚本仅支持 Linux 系统。');
   process.exit(1);
@@ -105,6 +115,7 @@ function writeAndPrintLinks(quickTunnelDomain = '') {
   const linksFile = path.join(npmDir, 'links.txt');
   fs.writeFileSync(linksFile, links.join('\n') + '\n');
   console.log('\n=== 部署完成 ===');
+  console.log(`Argo 协议: ${argoProtocol}`);
   links.forEach((l) => console.log(l));
   console.log(`节点链接已写入: ${linksFile}\n`);
 }
@@ -115,12 +126,23 @@ const mybotProcess = spawn(mybotBin, ['run', '-c', configFile], { stdio: stdioMo
 
 let argoProcess = null;
 if (isFixedArgo) {
-  argoProcess = spawn(cloudflaredBin, ['tunnel', '--no-autoupdate', 'run', '--token', argoToken], { stdio: stdioMode });
+  argoProcess = spawn(
+    cloudflaredBin,
+    ['tunnel', '--no-autoupdate', '--protocol', argoProtocol, 'run', '--token', argoToken],
+    { stdio: stdioMode }
+  );
   writeAndPrintLinks();
 } else {
-  argoProcess = spawn(cloudflaredBin, ['tunnel', '--url', `http://127.0.0.1:${argoPort}`, '--no-autoupdate'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  argoProcess = spawn(
+    cloudflaredBin,
+    [
+      'tunnel',
+      '--url', `http://127.0.0.1:${argoPort}`,
+      '--no-autoupdate',
+      '--protocol', argoProtocol,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] }
+  );
   let quickDomainFound = false;
   const handleArgoOutput = (chunk) => {
     const text = chunk.toString();
