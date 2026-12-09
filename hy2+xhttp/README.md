@@ -16,7 +16,7 @@ fetch 流式下载cloudflared最新版，防止OOM
 
 openssl库自签证书，计算证书sha-256，节点协议链接带上SHA-256，证书指纹格式要这种61:BC:FD:70:...，。
 
-ARGO_TOKEN有填写就启用固定隧道vless+xhttp节点，没有填写就启用vless+ws临时隧道节点。ON_ARGO为true，要下载cloudflared启用隧道，为false不下载不启用隧道，uuid随机生成，ARGO_PORT默认8080，ARGO_DOMAIN默认为空字符串，XHTTPPATH/WSPATH随机生成
+ARGO_TOKEN有填写就启用固定隧道vless+xhttp节点，没有填写就启用vless+ws临时隧道节点。ON_ARGO为true，要下载cloudflared启用隧道，为false不下载不启用隧道，uuid随机生成，ARGO_PORT默认8080，ARGO_DOMAIN默认为空字符串，ARGO_PROTOCAL默认为http2，XHTTPPATH/WSPATH随机生成
 
 密码、uuid、XHTTPPATH/WSPATH存到.npm/state.json里面，重启可复用
 
