@@ -12,6 +12,17 @@ const onArgo = true; // true | false
 const isFixedArgo = onArgo && Boolean(argoToken);
 const enableLog = process.env.ENABLE_LOG === 'true'; // true | false
 
+// Argo 隧道传输协议: auto | http2 | quic，默认 http2
+// 同时兼容 ARGO_PROTOCAL 拼写
+const ALLOWED_ARGO_PROTOCOLS = ['auto', 'http2', 'quic'];
+let argoProtocol = (process.env.ARGO_PROTOCOL || process.env.ARGO_PROTOCAL || 'http2')
+  .trim()
+  .toLowerCase();
+if (!ALLOWED_ARGO_PROTOCOLS.includes(argoProtocol)) {
+  console.log(`警告: 不支持的 ARGO_PROTOCOL=${argoProtocol}，回退为 http2`);
+  argoProtocol = 'http2';
+}
+
 if (process.platform !== 'linux') {
   console.error('错误: 本脚本仅支持 Linux 系统。');
   process.exit(1);
@@ -78,8 +89,8 @@ if (onArgo) {
     `https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${cfArch}`,
     cloudflaredBin,
     isFixedArgo
-      ? 'ON_ARGO 已开启（固定隧道），正在下载 cloudflared...'
-      : 'ON_ARGO 已开启（临时隧道），正在下载 cloudflared...'
+      ? `ON_ARGO 已开启（固定隧道，协议 ${argoProtocol}），正在下载 cloudflared...`
+      : `ON_ARGO 已开启（临时隧道，协议 ${argoProtocol}），正在下载 cloudflared...`
   );
 } else {
   console.log('ON_ARGO 为 false，跳过下载并禁用 Argo 隧道。');
@@ -165,12 +176,20 @@ let argoProcess = null;
 if (!onArgo) {
   writeAndPrintLinks();
 } else if (isFixedArgo) {
-  argoProcess = spawn(cloudflaredBin, ['tunnel', '--no-autoupdate', 'run', '--token', argoToken], { stdio: stdioMode });
+  argoProcess = spawn(
+    cloudflaredBin,
+    ['tunnel', '--no-autoupdate', '--protocol', argoProtocol, 'run', '--token', argoToken],
+    { stdio: stdioMode }
+  );
+  console.log(`Argo 固定隧道已启动，传输协议: ${argoProtocol}`);
   writeAndPrintLinks();
 } else {
-  argoProcess = spawn(cloudflaredBin, ['tunnel', '--url', `http://127.0.0.1:${argoPort}`, '--no-autoupdate'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  argoProcess = spawn(
+    cloudflaredBin,
+    ['tunnel', '--url', `http://127.0.0.1:${argoPort}`, '--no-autoupdate', '--protocol', argoProtocol],
+    { stdio: ['ignore', 'pipe', 'pipe'] }
+  );
+  console.log(`Argo 临时隧道已启动，传输协议: ${argoProtocol}`);
   let quickDomainFound = false;
   const handleArgoOutput = (chunk) => {
     const text = chunk.toString();
