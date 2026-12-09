@@ -24,9 +24,12 @@ const TUIC_PORT = Number(process.env.TUIC_PORT) || 0;
 const ANYTLS_PORT = Number(process.env.ANYTLS_PORT) || 0;
 const ARGO_PORT = Number(process.env.ARGO_PORT) || 8080;
 const ARGO_TOKEN = (process.env.ARGO_TOKEN || '').trim();
+const ARGO_PROTOCOL = (process.env.ARGO_PROTOCOL || 'http2').trim().toLowerCase();
 const ARGO_DOMAIN = (process.env.ARGO_DOMAIN || '').trim() || '<your-tunnel-domain>';
 const SNI = (process.env.SNI || '').trim() || 'bing.com';
 const PUBLIC_HOST = (process.env.PUBLIC_HOST || '').trim();
+const LOG_ENABLED = /^(1|true|yes|on)$/i.test((process.env.LOG || '').trim());
+const LOG_LEVEL = (process.env.LOG_LEVEL || 'info').trim().toLowerCase();
 
 const die = (m) => { console.error('[!] ' + m); process.exit(1); };
 const sh = (cmd, args, opt = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opt });
@@ -93,6 +96,8 @@ const ARCH = { x64: 'amd64', arm64: 'arm64' }[process.arch];
 if (!ARCH) die('只支持 amd64 / arm64，当前: ' + process.arch);
 
 if (HY2_PORT && TUIC_PORT && HY2_PORT === TUIC_PORT) die('HY2_PORT 与 TUIC_PORT 不能相同');
+if (ARGO_TOKEN && !['quic', 'http2'].includes(ARGO_PROTOCOL)) die('ARGO_PROTOCOL 只能是 quic 或 http2，当前: ' + ARGO_PROTOCOL);
+if (LOG_ENABLED && !['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'panic'].includes(LOG_LEVEL)) die('LOG_LEVEL 无效: ' + LOG_LEVEL);
 
 async function main() {
   const HOST = PUBLIC_HOST || await getPublicIP();
@@ -196,14 +201,18 @@ async function main() {
       users: [{ name: 'v', uuid: state.uuid }],
       transport: { type: 'ws', path: state.wsPath }
     });
-    inbounds.push({ type: 'cloudflared', tag: 'argo-in', token: ARGO_TOKEN });
-    links.push(`vless://${state.uuid}@${ARGO_DOMAIN}:443?encryption=none&security=tls&sni=${ARGO_DOMAIN}&pinSHA256=${SHA256}&type=ws&host=${ARGO_DOMAIN}&path=${encodeURIComponent(state.wsPath)}#argo-ws`);
+    inbounds.push({
+      type: 'cloudflared', tag: 'argo-in', token: ARGO_TOKEN, protocol: ARGO_PROTOCOL
+    });
+    links.push(`vless://${state.uuid}@${ARGO_DOMAIN}:443?encryption=none&security=tls&sni=${ARGO_DOMAIN}&type=ws&host=${ARGO_DOMAIN}&path=${encodeURIComponent(state.wsPath)}#argo-ws`);
   }
 
   if (!inbounds.length) die('未启用任何节点：请设置 HY2_PORT / TUIC_PORT / ANYTLS_PORT / ARGO_TOKEN');
 
   const config = {
-    log: { disabled: true, level: 'info', timestamp: true },
+    log: LOG_ENABLED
+      ? { disabled: false, level: LOG_LEVEL, timestamp: true }
+      : { disabled: true },
     inbounds,
     outbounds: [{ type: 'direct', tag: 'direct' }]
   };
@@ -215,7 +224,10 @@ async function main() {
   console.log('\n[*] SHA-256 指纹: ' + SHA256);
   console.log('[*] 密码: ' + state.password);
   console.log('[*] UUID: ' + state.uuid);
-  if (ARGO_TOKEN) console.log('[*] WS 路径: ' + state.wsPath + '  (隧道回源请指向 http://localhost:' + ARGO_PORT + ')');
+  if (ARGO_TOKEN) {
+    console.log('[*] Argo 协议: ' + ARGO_PROTOCOL + (ARGO_PROTOCOL === 'quic' ? '  (需放行出站 UDP 7844)' : '  (TCP 443)'));
+    console.log('[*] WS 路径: ' + state.wsPath + '  (隧道回源请指向 http://localhost:' + ARGO_PORT + ')');
+  }
   console.log('\n' + links.join('\n') + '\n');
 
   const child = spawn(BIN, ['run', '-c', CONF], { stdio: 'inherit' });
