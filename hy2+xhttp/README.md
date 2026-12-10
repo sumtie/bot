@@ -14,7 +14,7 @@ fetch 流式下载cloudflared最新版，防止OOM
 
 部署hysteria2节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带120MB，下行带宽100MB，HY2_PORT默认0不启用，密码随机生成
 
-openssl库自签证书，计算证书sha-256，节点协议链接带上SHA-256，证书指纹格式要这种61:BC:FD:70:...，。
+openssl库自签证书，计算证书sha256，节点协议链接带上SHA256，适配v2rayN
 
 ARGO_TOKEN有填写就启用固定隧道vless+xhttp节点，没有填写就启用vless+ws临时隧道节点。ON_ARGO为true，要下载cloudflared启用隧道，为false不下载不启用隧道，uuid随机生成，ARGO_PORT默认8080，ARGO_DOMAIN默认为空字符串，ARGO_PROTOCAL默认为http2，XHTTPPATH/WSPATH随机生成
 
