@@ -21,8 +21,8 @@ const ON_ARGO = true; // true | false 开启或关闭 argo 隧道节点
 const SHOW_LOG = process.env.SHOW_LOG === 'true'; // true | false 显示或隐藏xray、argo终端日志打印
 
 // Hysteria2 brutal 拥塞控制的上下行带宽（全局）
-const BRUTAL_UP = '160 Mbps';
-const BRUTAL_DOWN = '150 Mbps';
+const BRUTAL_UP = '150';
+const BRUTAL_DOWN = '160';
 
 const ENABLE_HY2 = HY2_PORT > 0;
 const IS_FIXED_ARGO = ON_ARGO && Boolean(ARGO_TOKEN);
@@ -135,7 +135,7 @@ const main = async () => {
         security: 'tls',
         hysteriaSettings: { version: 2 },
         tlsSettings: { certificates: [{ certificateFile: HY2_TLS.certificateFile, keyFile: HY2_TLS.keyFile }] },
-        finalmask: { quicParams: { congestion: 'brutal', brutalUp: BRUTAL_UP, brutalDown: BRUTAL_DOWN } },
+        finalmask: { quicParams: { congestion: 'brutal', brutalUp: `${BRUTAL_UP} Mbps`, brutalDown: `${BRUTAL_DOWN} Mbps` } },
       },
     });
   }
@@ -171,15 +171,15 @@ const main = async () => {
     const links = [];
     if (ENABLE_HY2) {
       links.push(
-        `hysteria2://${PASSWORD}@${SERVER_IP}:${HY2_PORT}?sni=bing.com&insecure=1&pinSHA256=${HY2_TLS.pin}&congestion=brutal&up=100Mbps&down=100Mbps#Hysteria2-Brutal`
+        `hysteria2://${PASSWORD}@${SERVER_IP}:${HY2_PORT}?sni=bing.com&insecure=1&pinSHA256=${HY2_TLS.pin}&congestion=brutal&up=${BRUTAL_UP}Mbps&down=${BRUTAL_DOWN}Mbps#Hysteria2-Brutal`
       );
     }
     if (ON_ARGO && (IS_FIXED_ARGO || quickDomain)) {
       const host = (IS_FIXED_ARGO ? ARGO_DOMAIN : quickDomain) || 'example.com';
       links.push(
         IS_FIXED_ARGO
-          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=xhttp&host=${host}&path=%2F${XHTTP_PATH}&mode=auto#XHTTP-Argo`
-          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=%2F${WS_PATH}#WS-Argo`
+          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&type=xhttp&host=${host}&path=%2F${XHTTP_PATH}&mode=auto#XHTTP-Argo`
+          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&type=ws&host=${host}&path=%2F${WS_PATH}#WS-Argo`
       );
     }
     return links;
@@ -223,4 +223,4 @@ const main = async () => {
   }
 };
 
-main().catch((e) => { console.error(`错误: ${e.message}`); cleanup(); }); 
+main().catch((e) => { console.error(`错误: ${e.message}`); cleanup(); });
