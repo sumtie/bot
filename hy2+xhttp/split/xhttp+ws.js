@@ -110,8 +110,8 @@ const main = async () => {
   const buildLink = (quickDomain = '') => {
     const host = (IS_FIXED_ARGO ? ARGO_DOMAIN : quickDomain) || 'example.com';
     return IS_FIXED_ARGO
-      ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=xhttp&host=${host}&path=%2F${XHTTP_PATH}&mode=auto#XHTTP-Argo`
-      : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=%2F${WS_PATH}#WS-Argo`;
+      ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&type=xhttp&host=${host}&path=%2F${XHTTP_PATH}&mode=auto#XHTTP-Argo`
+      : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&type=ws&host=${host}&path=%2F${WS_PATH}#WS-Argo`;
   };
 
   const publish = (quickDomain = '') => {
