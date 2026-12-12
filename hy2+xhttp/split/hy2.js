@@ -53,7 +53,7 @@ const privkeyPath = path.join(npmDir, 'privkey.pem');
 if (!fs.existsSync(fullchainPath) || !fs.existsSync(privkeyPath)) {
   console.log('正在生成 OpenSSL 自签证书...');
   execSync(
-    `openssl req -x509 -newkey rsa:2048 -keyout "${privkeyPath}" -out "${fullchainPath}" -days 365 -nodes -subj "/CN=bing.com"`,
+    `openssl req -x509 -newkey rsa:2048 -keyout "${privkeyPath}" -out "${fullchainPath}" -days 3650 -nodes -subj "/CN=bing.com"`,
     { stdio: 'ignore' }
   );
 }
