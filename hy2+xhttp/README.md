@@ -14,7 +14,7 @@ fetch 流式下载 cloudflared 最新版，防止OOM
 
 uuid 由环境变量传入, 如果没有就随机生成
 
-XHTTP_Path 和 WS_PATH 共用，由环境变量传入，如果没有就随机生成
+XHTTP_Path 和 WS_PATH 共用，由环境变量传入，如果没有就从uuid里面截取末尾段
 
 sni 为 www.bing.com
 
