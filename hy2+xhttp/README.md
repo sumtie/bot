@@ -10,17 +10,23 @@ fetch 流式下载，防止OOM，https://github.com/sumtie/files/releases/downlo
 
 fetch 流式下载 cloudflared 最新版，防止OOM
 
-部署在nodejs主机上，只考虑linux系统amd64和arm64。
+部署在nodejs主机上，只考虑linux系统amd64和arm64
 
-部署 hysteria2 节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带160MB，下行带宽150MB，HY2_PORT默认0不启用，密码随机生成，HY2_PORT为0时不生成证书，sni为www.bing.com
+uuid 为 88888888-8888-8888-8888-888888888888
+
+sni 为 www.bing.com
+
+部署 hysteria2 节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上下行宽带200MB，HY2_PORT默认0不启用，密码和uuid一样，HY2_PORT为0时不生成证书
 
 openssl 库自签证书，计算证书指纹（SHA-256），节点协议链接带上证书指纹，格式为这种 AF:57:0F:FF:66:...
 
-ARGO_TOKEN有填写就启用固定隧道vless+xhttp节点，没有填写就启用vless+ws临时隧道节点。ON_ARGO为true，要下载cloudflared启用隧道，为false不下载不启用隧道，uuid随机生成，ARGO_PORT默认8080，ARGO_DOMAIN默认为空字符串，ARGO_PROTOCAL默认为http2，XHTTPPATH/WSPATH随机生成
+ARGO_TOKEN有填写就启用固定隧道vless+xhttp节点，没有填写就启用vless+ws临时隧道节点。
 
-密码、uuid、XHTTPPATH/WSPATH存到.npm/state.json里面，重启可复用
+ON_ARGO为true，要下载cloudflared启用隧道，为false不下载不启用隧道
 
-节点协议链接存到.npm/links.txt
+ARGO_PORT默认8080，ARGO_DOMAIN默认为空字符串，ARGO_PROTOCAL默认为http2
+
+节点协议链接编码为 base64 格式存到.npm/links.txt
 
 index.js同目录下创建.npm文件夹，二进制、节点链接等文件统一放进去
 
