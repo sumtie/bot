@@ -65,10 +65,10 @@ async function ensureCloudflared() {
 
 /* ---------- 持久化状态 ---------- */
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : {};
-state.password ||= rnd(10);
+state.password ||= rnd(20);
 state.uuid ||= crypto.randomUUID();
-state.xhttpPath ||= '/' + rnd(6);
-state.wsPath ||= '/' + rnd(6);
+state.xhttpPath ||= '/' + rnd(12);
+state.wsPath ||= '/' + rnd(12);
 fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
 fs.writeFileSync(LINKS, '');
 
