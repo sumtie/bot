@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>域名 DNS 查询工具</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --tag-bg: #eef4ff;
+      --tag-text: #0969da;
+      --danger-bg: #fff8f7;
+      --danger-border: #ff8182;
+      --danger-text: #cf222e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px 180px auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 760px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #f6f8fa;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #eaeef2;
+    }
+
+    .quick-samples {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 2px 10px;
+      font-size: 12px;
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: #eef4ff;
+      border-color: #9ec5fe;
+      color: var(--primary);
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta-left strong {
+      color: var(--text);
+    }
+
+    .error-box {
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .record-section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .record-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f6f8fa;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .record-type-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border-radius: 4px;
+      margin-right: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid #eaeef2;
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      background: #fafbfc;
+      white-space: nowrap;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+
+    .empty-tip {
+      padding: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>域名 DNS 查询工具</h1>
+      <p>基于公共 DNS over HTTPS (DoH) 接口实时查询域名解析记录，纯前端单文件运行。</p>
+    </div>
+
+    <div class="card">
+      <form id="dnsForm" class="form-grid">
+        <input
+          id="domainInput"
+          type="text"
+          placeholder="输入域名，例如 example.com 或 mail.google.com"
+          autocomplete="off"
+          required
+        />
+
+        <select id="typeSelect" aria-label="记录类型">
+          <option value="ALL">全部常用记录</option>
+          <option value="A">A (IPv4)</option>
+          <option value="AAAA">AAAA (IPv6)</option>
+          <option value="CNAME">CNAME (别名)</option>
+          <option value="MX">MX (邮件)</option>
+          <option value="TXT">TXT (文本)</option>
+          <option value="NS">NS (域名服务器)</option>
+          <option value="SOA">SOA (起始授权)</option>
+          <option value="PTR">PTR (反向解析)</option>
+        </select>
+
+        <select id="providerSelect" aria-label="DoH 服务商">
+          <option value="cloudflare">Cloudflare (1.1.1.1)</option>
+          <option value="google">Google (8.8.8.8)</option>
+        </select>
+
+        <div class="btn-group">
+          <button type="submit" id="queryBtn" class="btn-primary">查询</button>
+          <button type="button" id="copyAllBtn" class="btn-secondary" disabled>复制结果</button>
+        </div>
+      </form>
+
+      <div class="quick-samples">
+        <span>示例：</span>
+        <button type="button" class="chip" data-domain="example.com" data-type="ALL">example.com</button>
+        <button type="button" class="chip" data-domain="github.com" data-type="A">github.com (A)</button>
+        <button type="button" class="chip" data-domain="gmail.com" data-type="MX">gmail.com (MX)</button>
+        <button type="button" class="chip" data-domain="_dmarc.google.com" data-type="TXT">_dmarc.google.com (TXT)</button>
+      </div>
+    </div>
+
+    <div id="resultCard" class="card" style="display: none;">
+      <div class="meta-bar">
+        <div class="meta-left" id="metaSummary"></div>
+        <div id="statusBadge"></div>
+      </div>
+      <div id="errorContainer"></div>
+      <div id="resultsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const COMMON_TYPES = ["A", "AAAA", "CNAME", "MX", "TXT", "NS"];
+
+    const DOH_ENDPOINTS = {
+      cloudflare: (name, type) =>
+        `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`,
+      google: (name, type) =>
+        `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`
+    };
+
+    const form = document.getElementById("dnsForm");
+    const domainInput = document.getElementById("domainInput");
+    const typeSelect = document.getElementById("typeSelect");
+    const providerSelect = document.getElementById("providerSelect");
+    const queryBtn = document.getElementById("queryBtn");
+    const copyAllBtn = document.getElementById("copyAllBtn");
+    const resultCard = document.getElementById("resultCard");
+    const metaSummary = document.getElementById("metaSummary");
+    const statusBadge = document.getElementById("statusBadge");
+    const errorContainer = document.getElementById("errorContainer");
+    const resultsContainer = document.getElementById("resultsContainer");
+
+    let lastRawOutput = "";
+
+    function normalizeDomain(input) {
+      let val = input.trim().toLowerCase();
+      val = val.replace(/^https?:\/\//, "");
+      val = val.split("/")[0];
+      val = val.split(":")[0];
+      return val.replace(/\.+$/, "");
+    }
+
+    async function querySingleType(domain, type, provider) {
+      const url = DOH_ENDPOINTS[provider](domain, type);
+      const res = await fetch(url, {
+        headers: {
+          "Accept": "application/dns-json"
+        }
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} (${provider})`);
+      }
+      const data = await res.json();
+      return {
+        type,
+        status: data.Status ?? -1,
+        answers: Array.isArray(data.Answer) ? data.Answer : [],
+        comment: data.Comment || ""
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderResults(domain, provider, records, elapsedMs) {
+      resultCard.style.display = "block";
+      errorContainer.innerHTML = "";
+      resultsContainer.innerHTML = "";
+
+      const totalAnswers = records.reduce((sum, r) => sum + r.answers.length, 0);
+      metaSummary.innerHTML = `域名：<strong>${escapeHtml(domain)}</strong> · 服务商：<strong>${escapeHtml(provider)}</strong> · 耗时：<strong>${elapsedMs} ms</strong>`;
+      statusBadge.innerHTML = `共找到 <strong>${totalAnswers}</strong> 条记录`;
+
+      const textChunks = [];
+
+      records.forEach((rec) => {
+        const section = document.createElement("div");
+        section.className = "record-section";
+
+        const header = document.createElement("div");
+        header.className = "record-header";
+        header.innerHTML = `
+          <div>
+            <span class="record-type-badge">${escapeHtml(rec.type)}</span>
+            <span>${rec.answers.length} 条结果 (Status: ${rec.status})</span>
+          </div>
+        `;
+        section.appendChild(header);
+
+        if (rec.answers.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-tip";
+          empty.textContent = rec.status === 3 ? "NXDOMAIN（域名或该记录不存在）" : "未查询到该类型记录";
+          section.appendChild(empty);
+          textChunks.push(`[${rec.type}] 无记录 (Status: ${rec.status})`);
+        } else {
+          const wrap = document.createElement("div");
+          wrap.className = "table-wrap";
+
+          const rowsHtml = rec.answers.map((ans) => {
+            const name = ans.name || domain;
+            const ttl = ans.TTL ?? "-";
+            const data = ans.data ?? "";
+            textChunks.push(`[${rec.type}] ${name} | TTL: ${ttl} | ${data}`);
+            return `
+              <tr>
+                <td class="mono">${escapeHtml(name)}</td>
+                <td class="mono">${escapeHtml(ttl)}s</td>
+                <td class="mono">${escapeHtml(data)}</td>
+              </tr>
+            `;
+          }).join("");
+
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>名称 (Name)</th>
+                  <th>TTL</th>
+                  <th>记录值 (Data)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+          section.appendChild(wrap);
+        }
+
+        resultsContainer.appendChild(section);
+      });
+
+      lastRawOutput = `Domain: ${domain}\nProvider: ${provider}\nElapsed: ${elapsedMs}ms\n\n` + textChunks.join("\n");
+      copyAllBtn.disabled = false;
+    }
+
+    function showError(message) {
+      resultCard.style.display = "block";
+      errorContainer.innerHTML = `<div class="error-box">查询失败：${escapeHtml(message)}</div>`;
+    }
+
+    async function handleQuery(rawDomain, selectedType, provider) {
+      const domain = normalizeDomain(rawDomain);
+      if (!domain) {
+        showError("请输入有效的域名。");
+        return;
+      }
+
+      queryBtn.disabled = true;
+      queryBtn.textContent = "查询中...";
+      copyAllBtn.disabled = true;
+      errorContainer.innerHTML = "";
+
+      const start = performance.now();
+      const typesToQuery = selectedType === "ALL" ? COMMON_TYPES : [selectedType];
+
+      try {
+        const results = await Promise.all(
+          typesToQuery.map((t) => querySingleType(domain, t, provider))
+        );
+        const elapsedMs = Math.round(performance.now() - start);
+        renderResults(domain, provider, results, elapsedMs);
+      } catch (err) {
+        const elapsedMs = Math.round(performance.now() - start);
+        metaSummary.innerHTML = `域名：<strong>${escapeHtml(domain)}</strong> · 耗时：<strong>${elapsedMs} ms</strong>`;
+        statusBadge.textContent = "";
+        showError(err.message || "网络请求异常，请检查网络连接或更换 DoH 服务商。");
+      } finally {
+        queryBtn.disabled = false;
+        queryBtn.textContent = "查询";
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleQuery(domainInput.value, typeSelect.value, providerSelect.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const d = chip.getAttribute("data-domain");
+        const t = chip.getAttribute("data-type");
+        domainInput.value = d;
+        typeSelect.value = t;
+        handleQuery(d, t, providerSelect.value);
+      });
+    });
+
+    copyAllBtn.addEventListener("click", async () => {
+      if (!lastRawOutput) return;
+      try {
+        await navigator.clipboard.writeText(lastRawOutput);
+        const oldText = copyAllBtn.textContent;
+        copyAllBtn.textContent = "已复制";
+        setTimeout(() => {
+          copyAllBtn.textContent = oldText;
+        }, 1500);
+      } catch {
+        alert("复制失败，请手动选择结果文本复制。");
+      }
+    });
+  </script>
+</body>
+</html>
