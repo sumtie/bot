@@ -100,7 +100,7 @@ const main = async () => {
     if (!fs.existsSync(cert) || !fs.existsSync(key)) {
       console.log('正在生成 OpenSSL 自签证书...');
       execSync(
-        `openssl req -x509 -newkey rsa:2048 -keyout "${key}" -out "${cert}" -days 365 -nodes -subj "/CN=bing.com"`,
+        `openssl req -x509 -newkey rsa:2048 -keyout "${key}" -out "${cert}" -days 3650 -nodes -subj "/CN=bing.com"`,
         { stdio: 'ignore' }
       );
     }
