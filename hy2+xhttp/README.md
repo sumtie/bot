@@ -12,7 +12,9 @@ fetch 流式下载 cloudflared 最新版，防止OOM
 
 部署在nodejs主机上，只考虑linux系统amd64和arm64
 
-uuid 为 88888888-8888-8888-8888-888888888888
+uuid 由环境变量传入, 如果没有就随机生成
+
+XHTTP_Path 和 WS_PATH 共用，由环境变量传入，如果没有就随机生成
 
 sni 为 www.bing.com
 
