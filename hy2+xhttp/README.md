@@ -12,7 +12,7 @@ fetch 流式下载 cloudflared 最新版，防止OOM
 
 部署在nodejs主机上，只考虑linux系统amd64和arm64。
 
-部署 hysteria2 节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带160MB，下行带宽150MB，HY2_PORT默认0不启用，密码随机生成，HY2_PORT为0时不生成证书
+部署 hysteria2 节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带160MB，下行带宽150MB，HY2_PORT默认0不启用，密码随机生成，HY2_PORT为0时不生成证书，sni为www.bing.com
 
 openssl 库自签证书，计算证书sha256，节点协议链接带上SHA256，适配v2rayN
 
