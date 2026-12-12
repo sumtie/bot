@@ -10,7 +10,7 @@ fetch 流式下载cloudflared最新版，防止OOM
 
 部署在nodejs主机上，只考虑linux系统amd64和arm64。
 
-部署hysteria2节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带150MB，下行带宽120MB，HY2_PORT默认0不启用，密码随机生成，
+部署hysteria2节点(xray本身支持，无需额外下载hysteria二进制)，brutal模式，上行宽带150MB，下行带宽160MB，HY2_PORT默认0不启用，密码随机生成，
 
 selfsigned库自签证书，计算证书sha-256，节点协议链接带上SHA-256，证书指纹格式要这种61:BC:FD:70:...，。
 
