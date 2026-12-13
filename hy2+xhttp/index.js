@@ -17,6 +17,15 @@ const ARGO_PORT = int(process.env.ARGO_PORT, '8080') || 8080;
 const ARGO_DOMAIN = process.env.ARGO_DOMAIN || '';
 const ARGO_TOKEN = process.env.ARGO_TOKEN || '';
 
+// uuid 优先取环境变量，否则随机生成
+const UUID = (process.env.UUID || process.env.uuid || '').trim() || crypto.randomUUID();
+// 密码与 uuid 相同
+const PASSWORD = UUID;
+// xhttp 与 ws 共用同一路径，优先取环境变量，否则取 uuid 末尾段
+const TUNNEL_PATH = (process.env.XHTTP_PATH || process.env.WS_PATH || '').trim().replace(/^\/+/, '') || UUID.split('-').pop();
+// 伪装 SNI
+const SNI = 'www.bing.com';
+
 const ON_ARGO = true; // true | false 开启或关闭 argo 隧道节点
 const SHOW_LOG = process.env.SHOW_LOG === 'true'; // true | false 显示或隐藏xray、argo终端日志打印
 
@@ -58,22 +67,6 @@ const download = async (url, dest, label) => {
   fs.chmodSync(dest, 0o755);
 };
 
-// ===== 持久化状态（按需生成）=====
-const STATE_FILE = file('state.json');
-const SAVED = (() => { try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } })();
-const rand = (n) => crypto.randomBytes(n).toString('hex');
-
-const STATE = {
-  ...(ENABLE_HY2 && { PASSWORD: SAVED.PASSWORD || rand(16) }),
-  ...(ON_ARGO && {
-    UUID: SAVED.UUID || crypto.randomUUID(),
-    XHTTP_PATH: SAVED.XHTTP_PATH || rand(8),
-    WS_PATH: SAVED.WS_PATH || rand(8),
-  }),
-};
-fs.writeFileSync(STATE_FILE, JSON.stringify(STATE, null, 2));
-const { PASSWORD, UUID, XHTTP_PATH, WS_PATH } = STATE;
-
 // ===== 启动进程 =====
 const STDIO = SHOW_LOG ? 'inherit' : 'ignore';
 const children = [];
@@ -100,7 +93,7 @@ const main = async () => {
     if (!fs.existsSync(cert) || !fs.existsSync(key)) {
       console.log('正在生成 OpenSSL 自签证书...');
       execSync(
-        `openssl req -x509 -newkey rsa:2048 -keyout "${key}" -out "${cert}" -days 3650 -nodes -subj "/CN=bing.com"`,
+        `openssl req -x509 -newkey rsa:2048 -keyout "${key}" -out "${cert}" -days 3650 -nodes -subj "/CN=${SNI}"`,
         { stdio: 'ignore' }
       );
     }
@@ -134,7 +127,10 @@ const main = async () => {
         network: 'hysteria',
         security: 'tls',
         hysteriaSettings: { version: 2 },
-        tlsSettings: { certificates: [{ certificateFile: HY2_TLS.certificateFile, keyFile: HY2_TLS.keyFile }] },
+        tlsSettings: {
+          serverName: SNI,
+          certificates: [{ certificateFile: HY2_TLS.certificateFile, keyFile: HY2_TLS.keyFile }],
+        },
         finalmask: { quicParams: { congestion: 'brutal', brutalUp: `${BRUTAL_UP} Mbps`, brutalDown: `${BRUTAL_DOWN} Mbps` } },
       },
     });
@@ -149,7 +145,7 @@ const main = async () => {
       settings: { clients: [{ id: UUID }], decryption: 'none' },
       streamSettings: {
         network: NET_TYPE,
-        [`${NET_TYPE}Settings`]: { path: '/' + (IS_FIXED_ARGO ? XHTTP_PATH : WS_PATH) },
+        [`${NET_TYPE}Settings`]: { path: '/' + TUNNEL_PATH },
       },
     });
   }
@@ -171,15 +167,15 @@ const main = async () => {
     const links = [];
     if (ENABLE_HY2) {
       links.push(
-        `hysteria2://${PASSWORD}@${SERVER_IP}:${HY2_PORT}?sni=bing.com&insecure=1&pinSHA256=${HY2_TLS.pin}&congestion=brutal&up=${BRUTAL_UP}Mbps&down=${BRUTAL_DOWN}Mbps#Hysteria2-Brutal`
+        `hysteria2://${PASSWORD}@${SERVER_IP}:${HY2_PORT}?sni=${SNI}&insecure=1&pinSHA256=${HY2_TLS.pin}&congestion=brutal&up=${BRUTAL_UP}Mbps&down=${BRUTAL_DOWN}Mbps#Hysteria2-Brutal`
       );
     }
     if (ON_ARGO && (IS_FIXED_ARGO || quickDomain)) {
       const host = (IS_FIXED_ARGO ? ARGO_DOMAIN : quickDomain) || 'example.com';
       links.push(
         IS_FIXED_ARGO
-          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=xhttp&host=${host}&path=%2F${XHTTP_PATH}&mode=auto#XHTTP-Argo`
-          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=ws&host=${host}&path=%2F${WS_PATH}#WS-Argo`
+          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=xhttp&host=${host}&path=%2F${TUNNEL_PATH}&mode=auto#XHTTP-Argo`
+          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=ws&host=${host}&path=%2F${TUNNEL_PATH}#WS-Argo`
       );
     }
     return links;
