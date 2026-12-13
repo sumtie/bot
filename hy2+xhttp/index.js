@@ -7,13 +7,11 @@ const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
 
 // ===== 配置 =====
-const int = (v, d) => parseInt(v ?? d, 10) || 0;
-
 // HY2_PORT 默认为 0，不启用 hysteria2 节点，改为其他端口开启节点
-const HY2_PORT = int(process.env.HY2_PORT, '0');
+const HY2_PORT = Number(process.env.HY2_PORT) || 0;
 
 // ARGO_TOKEN 有填写开启固定隧道 xhttp 节点，不填写启用临时隧道 ws 节点
-const ARGO_PORT = int(process.env.ARGO_PORT, '8080') || 8080;
+const ARGO_PORT = Number(process.env.ARGO_PORT) || 8080;
 const ARGO_DOMAIN = process.env.ARGO_DOMAIN || '';
 const ARGO_TOKEN = process.env.ARGO_TOKEN || '';
 
