@@ -172,8 +172,8 @@ const main = async () => {
       const host = (IS_FIXED_ARGO ? ARGO_DOMAIN : quickDomain) || 'example.com';
       links.push(
         IS_FIXED_ARGO
-          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=xhttp&host=${host}&path=%2F${TUNNEL_PATH}&mode=auto#XHTTP-Argo`
-          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&fp=chrome&alpn=h2&type=ws&host=${host}&path=%2F${TUNNEL_PATH}#WS-Argo`
+          ? `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=xhttp&host=${host}&path=%2F${TUNNEL_PATH}&mode=auto#XHTTP-Argo`
+          : `vless://${UUID}@${host}:443?encryption=none&security=tls&sni=${host}&type=ws&host=${host}&path=%2F${TUNNEL_PATH}#WS-Argo`
       );
     }
     return links;
