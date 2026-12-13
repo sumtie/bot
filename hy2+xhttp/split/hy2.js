@@ -26,7 +26,7 @@ const ARCH = os.arch();
 if (!['x64', 'arm64'].includes(ARCH)) die(`不支持的架构 ${ARCH}，仅支持 amd64 (x64) 和 arm64。`);
 if (!HY2_PORT) die('HY2_PORT 未设置或为 0，请指定一个可用的 UDP 端口。');
 
-const DIR = path.join(__dirname, '.npm-hy2');
+const DIR = path.join(__dirname, '.npm');
 fs.mkdirSync(DIR, { recursive: true });
 const file = (n) => path.join(DIR, n);
 
