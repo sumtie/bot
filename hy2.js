@@ -1,3 +1,6 @@
+/*
+index.js拆分得来
+*/
 const fs = require('fs');
 const path = require('path');
 const { execSync, spawn } = require('child_process');
