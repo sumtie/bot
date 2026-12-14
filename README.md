@@ -15,6 +15,11 @@ find something: https://freehosts.eu/hosts
 hysteria2(hy2.js)部署条件: 平台开放至少一个支持udp连接的端口
 
 argo隧道(argo.js)部署不需要平台开放端口，隧道是部署在平台上的 cloudflared 二进制主动通过 7844 端口(平台机器本地端口，非公开外部端口)访问外部CF边缘建立连接
+
+注意：临时隧道域名不支持xhttp，只能使用固定隧道。
+
+部分平台开隧道会炸内存，即OOM，能否开隧道，需要测试开了隧道后，下载 Ubuntu iso，然后观察运行内存和cpu情况。
+
 ```
 
 代码生成提示词：
