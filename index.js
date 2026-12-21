@@ -23,7 +23,7 @@ const SNI = 'www.bing.com';
 // const PASS = UUID.slice(UUID.lastIndexOf('-') + 1);
 const PASS = UUID;
 
-// 有开放端口，可以填写的三种协议
+// 有开放端口，可以填写端口开启的三种协议
 const TUIC_PORT = +process.env.TUIC_PORT || 0;
 const HY2_PORT = +process.env.HY2_PORT || 0;
 const ANYTLS_PORT = +process.env.ANYTLS_PORT || 0;
