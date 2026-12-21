@@ -1,9 +1,9 @@
 name: Auto Build sing-box Linux musl
 
 on:
-  schedule:
-    # 每 6 小时检查一次上游最新 Release
-    - cron: "0 */6 * * *"
+  # schedule:
+  #   # 每 6 小时检查一次上游最新 Release
+  #   - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       version:
@@ -163,14 +163,18 @@ jobs:
           echo "Effective BUILD_TAGS: ${BUILD_TAGS}"
 
           mkdir -p ../dist
-          go build -v -trimpath \
+          go build -trimpath \
             -tags "${BUILD_TAGS}" \
             -ldflags "${SHARED_LDFLAGS} -X 'github.com/sagernet/sing-box/constant.Version=${VERSION}'" \
             -o "../dist/sing-box" \
             ./cmd/sing-box
 
           chmod +x "../dist/sing-box"
-          "../dist/sing-box" version
+          if [ "${GOARCH}" = "amd64" ]; then
+            "../dist/sing-box" version
+          else
+            file "../dist/sing-box" || true
+          fi
 
           ARCHIVE_NAME="sing-box-${VERSION}-linux-${PKG_ARCH}-musl.tar.gz"
           tar -czf "../dist/${ARCHIVE_NAME}" -C ../dist sing-box
