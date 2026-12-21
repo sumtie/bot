@@ -142,12 +142,14 @@ jobs:
           GOARCH: "${{ matrix.goarch }}"
         shell: bash
         run: |
+          set -euo pipefail
           VERSION="${{ needs.check-upstream.outputs.version }}"
           PKG_ARCH="${{ matrix.pkg_arch }}"
 
+          # 读取官方默认标签，剔除依赖 Cronet/CGO 的 with_naive_outbound，并追加 with_musl
           if [ -f release/DEFAULT_BUILD_TAGS ]; then
             BASE_TAGS="$(tr -d '[:space:]' < release/DEFAULT_BUILD_TAGS)"
-            BUILD_TAGS="${BASE_TAGS},with_musl"
+            BUILD_TAGS="$(echo "${BASE_TAGS},with_musl" | sed -E 's/(^|,)with_naive_outbound(,|$)/,/g; s/^,//; s/,$//; s/,,+/,/g')"
           else
             BUILD_TAGS="with_quic,with_utls,with_acme,badlinkname,tfogo_checklinkname0,with_musl"
           fi
@@ -157,6 +159,8 @@ jobs:
           else
             SHARED_LDFLAGS="-checklinkname=0 -s -w -buildid="
           fi
+
+          echo "Effective BUILD_TAGS: ${BUILD_TAGS}"
 
           mkdir -p ../dist
           go build -v -trimpath \
