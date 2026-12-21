@@ -22,14 +22,19 @@ const UUID = (process.env.UUID || '').trim() || crypto.randomUUID();
 const SNI = 'www.bing.com';
 // const PASS = UUID.slice(UUID.lastIndexOf('-') + 1);
 const PASS = UUID;
+
+// 有开放端口，可以填写的三种协议
 const TUIC_PORT = +process.env.TUIC_PORT || 0;
 const HY2_PORT = +process.env.HY2_PORT || 0;
 const ANYTLS_PORT = +process.env.ANYTLS_PORT || 0;
+
+// 无需开放端口也能走的 argo 隧道
 const ON_ARGO = String(process.env.ON_ARGO ?? 'true').toLowerCase() === 'true';
 const ARGO_PORT = +process.env.ARGO_PORT || 8080;
 const ARGO_DOMAIN = (process.env.ARGO_DOMAIN || '').trim();
-const ARGO_PROTOCAL = (process.env.ARGO_PROTOCAL || 'http2').trim();
+const ARGO_PROTOCAL = (process.env.ARGO_PROTOCAL || 'http2').trim(); // http2 | quic
 const ARGO_TOKEN = (process.env.ARGO_TOKEN || '').trim();
+
 const SHOW_LOG = String(process.env.SHOW_LOG ?? 'true').toLowerCase() === 'true';
 
 const STDIO = SHOW_LOG ? 'inherit' : 'ignore';
